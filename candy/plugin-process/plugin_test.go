@@ -75,3 +75,7 @@ func TestProcessVerb(t *testing.T) {
 		}
 	})
 }
+
+func (c *fakeCC) InvokeProvider(context.Context, string, string, string, []byte, []byte) ([]byte, error) {
+	return nil, nil
+}
