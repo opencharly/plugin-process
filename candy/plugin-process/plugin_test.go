@@ -48,6 +48,9 @@ func (c *fakeCC) Box() string                                               { re
 func (c *fakeCC) Instance() string                                          { return "" }
 func (c *fakeCC) Distros() []string                                         { return nil }
 func (c *fakeCC) AddBackground(int)                                         {}
+func (c *fakeCC) InvokeProvider(context.Context, string, string, string, []byte, []byte) ([]byte, error) {
+	return nil, nil
+}
 
 // TestProcessVerb: pgrep exit status. Relocated from charly/checkrun_verbs_test.go's
 // TestRunner_ProcessPlugin (#55 decoupling cone, Batch D) — mirrors candy/plugin-port and
