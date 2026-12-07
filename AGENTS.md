@@ -34,8 +34,8 @@ Canonical files:
 - The merge gate is the **org-wide** `charly/pr-validator` (required check
   `validate / validate`, defined in `opencharly/.github`); this repo has **no**
   per-repo candy gate.
-- There is no live bed: the verb is host-coupled and compiled-in, so its evidence
-  is its `plan:` `check:` step plus the Go tests.
+- The live bed is `check-plugin-process-verb` in the root `charly.yml`: a `disposable: true`
+  local deploy that runs the verb through `${CHARLY_BIN}` on the host.
 
 ## Modify this repo
 
