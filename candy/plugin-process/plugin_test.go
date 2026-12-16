@@ -58,22 +58,22 @@ func (c *fakeCC) InvokeProvider(context.Context, string, string, string, []byte,
 func TestProcessVerb(t *testing.T) {
 	t.Run("running", func(t *testing.T) {
 		cc := &fakeCC{exec: &fakeExec{responses: []fakeResponse{{matchPrefix: "pgrep -x 'redis-server'", exit: 0}}}}
-		res := verb{}.RunVerb(context.Background(), cc, &spec.Op{PluginInput: map[string]any{"process": "redis-server"}})
-		if res.Status != kit.StatusPass {
+		res := verb{}.RunVerb(context.Background(), cc, &spec.Step{Input: map[string]any{"process": "redis-server"}})
+		if res.ExitStatus != 0 {
 			t.Errorf("got %+v", res)
 		}
 	})
 	t.Run("expected absent", func(t *testing.T) {
 		cc := &fakeCC{exec: &fakeExec{responses: []fakeResponse{{matchPrefix: "pgrep -x 'worm'", exit: 1}}}}
-		res := verb{}.RunVerb(context.Background(), cc, &spec.Op{PluginInput: map[string]any{"process": "worm", "running": false}})
-		if res.Status != kit.StatusPass {
+		res := verb{}.RunVerb(context.Background(), cc, &spec.Step{Input: map[string]any{"process": "worm", "running": false}})
+		if res.ExitStatus != 0 {
 			t.Errorf("got %+v", res)
 		}
 	})
 	t.Run("absent but wanted running", func(t *testing.T) {
 		cc := &fakeCC{exec: &fakeExec{responses: []fakeResponse{{matchPrefix: "pgrep -x 'absent'", exit: 1}}}}
-		res := verb{}.RunVerb(context.Background(), cc, &spec.Op{PluginInput: map[string]any{"process": "absent", "running": true}})
-		if res.Status != kit.StatusFail {
+		res := verb{}.RunVerb(context.Background(), cc, &spec.Step{Input: map[string]any{"process": "absent", "running": true}})
+		if res.ExitStatus == 0 {
 			t.Errorf("got %+v", res)
 		}
 	})
