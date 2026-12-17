@@ -4,8 +4,10 @@ Process-presence probing for OpenCharly — the `process:` check verb.
 
 The verb matches a process by exact name (`pgrep -x`) against a live deployment.
 It is a host-coupled, probe-only check verb (no act/step role) whose `RunVerb`
-runs against the live check engine (`sdk/kit.CheckContext`), so it is
-**compiled-in only**.
+runs against the live check engine (`sdk/kit.CheckContext`). It is compiled into
+charly in-process when listed in `compiled_plugins:`, or fetched and served
+out-of-process by `cmd/serve` through `transport.Main` — the same server and the
+same `RunVerb` in both placements.
 
 ## What it provides
 
@@ -33,8 +35,9 @@ Then author the verb in a plan:
 ## Layout
 
 - `candy/plugin-process/` — the plugin module: `plugin.go` (the `verb` +
-  `NewCheckVerb()`/`NewMeta()`), `schema/process.cue` (the self-contained
-  `#ProcessInput`), `params/cue_types_gen.go`, `cmd/serve/main.go`.
+  `NewCheckVerb()`/`NewMeta()`/`NewServer()`), `cmd/serve/main.go` (the
+  out-of-process entrypoint), `schema/process.cue` (the self-contained
+  `#ProcessInput`), `params/cue_types_gen.go`.
 - `charly.yml` — the root project manifest (`discover: candy`).
 - `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 

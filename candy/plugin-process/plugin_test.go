@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/opencharly/sdk/kit"
+	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -58,23 +59,68 @@ func (c *fakeCC) InvokeProvider(context.Context, string, string, string, []byte,
 func TestProcessVerb(t *testing.T) {
 	t.Run("running", func(t *testing.T) {
 		cc := &fakeCC{exec: &fakeExec{responses: []fakeResponse{{matchPrefix: "pgrep -x 'redis-server'", exit: 0}}}}
-		res := verb{}.RunVerb(context.Background(), cc, &spec.Op{PluginInput: map[string]any{"process": "redis-server"}})
-		if res.Status != kit.StatusPass {
+		res := verb{}.RunVerb(context.Background(), cc, &spec.Step{Input: map[string]any{"process": "redis-server"}})
+		if res.ExitStatus != 0 {
 			t.Errorf("got %+v", res)
 		}
 	})
 	t.Run("expected absent", func(t *testing.T) {
 		cc := &fakeCC{exec: &fakeExec{responses: []fakeResponse{{matchPrefix: "pgrep -x 'worm'", exit: 1}}}}
-		res := verb{}.RunVerb(context.Background(), cc, &spec.Op{PluginInput: map[string]any{"process": "worm", "running": false}})
-		if res.Status != kit.StatusPass {
+		res := verb{}.RunVerb(context.Background(), cc, &spec.Step{Input: map[string]any{"process": "worm", "running": false}})
+		if res.ExitStatus != 0 {
 			t.Errorf("got %+v", res)
 		}
 	})
 	t.Run("absent but wanted running", func(t *testing.T) {
 		cc := &fakeCC{exec: &fakeExec{responses: []fakeResponse{{matchPrefix: "pgrep -x 'absent'", exit: 1}}}}
-		res := verb{}.RunVerb(context.Background(), cc, &spec.Op{PluginInput: map[string]any{"process": "absent", "running": true}})
-		if res.Status != kit.StatusFail {
+		res := verb{}.RunVerb(context.Background(), cc, &spec.Step{Input: map[string]any{"process": "absent", "running": true}})
+		if res.ExitStatus == 0 {
 			t.Errorf("got %+v", res)
 		}
 	})
+}
+
+// checkHeader frames one `check` call the way the transport does: the call header whose registry
+// key names the verb.
+func checkHeader(key string) []byte {
+	return []byte(`{"call_id":"call-1","key":"` + key + `","project":"sha256:` + strings.Repeat("a", 64) + `","deadline":"60s"}`)
+}
+
+// TestNewServerDescribeAdvertisesTheVerb — the fetched placement's Describe advertises the same
+// capability the compiled-in NewMeta does.
+func TestNewServerDescribeAdvertisesTheVerb(t *testing.T) {
+	caps, err := NewServer().Describe(context.Background(), &pb.Empty{})
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	for _, c := range caps.GetProvided() {
+		if c.GetClass() == "verb" && c.GetWord() == "process" {
+			if c.GetInputDef() != "#ProcessInput" {
+				t.Fatalf("InputDef = %q, want #ProcessInput", c.GetInputDef())
+			}
+			return
+		}
+	}
+	t.Fatal("Describe does not advertise verb:process")
+}
+
+// TestNewServerCheckRefusesForeignKeyAndBadInput — the fetched placement answers the method
+// table's `check` row through sdk.CheckRow: a call naming another verb, and an invalid
+// #CheckInput, are refused with an #Error reply before the verb runs.
+func TestNewServerCheckRefusesForeignKeyAndBadInput(t *testing.T) {
+	wire := []byte(`{"config":{"process":"charly-absent-probe","running":false},"venue":{"shell":{},"access":["exec","forward"]},"phase":"deployment"}`)
+	refused, err := NewServer().Check(context.Background(), &pb.CheckInput{Check: wire, HeaderJson: checkHeader("verb:other")})
+	if err != nil {
+		t.Fatalf("Check wrong key: %v", err)
+	}
+	if len(refused.GetErrorJson()) == 0 {
+		t.Fatal("Check accepted a call naming another verb")
+	}
+	bad, err := NewServer().Check(context.Background(), &pb.CheckInput{Check: []byte(`{"config":`), HeaderJson: checkHeader("verb:process")})
+	if err != nil {
+		t.Fatalf("Check bad input: %v", err)
+	}
+	if len(bad.GetErrorJson()) == 0 {
+		t.Fatal("Check accepted an invalid #CheckInput")
+	}
 }
