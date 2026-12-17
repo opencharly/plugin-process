@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/opencharly/sdk/kit"
+	pb "github.com/opencharly/spec/proto"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -77,4 +78,49 @@ func TestProcessVerb(t *testing.T) {
 			t.Errorf("got %+v", res)
 		}
 	})
+}
+
+// checkHeader frames one `check` call the way the transport does: the call header whose registry
+// key names the verb.
+func checkHeader(key string) []byte {
+	return []byte(`{"call_id":"call-1","key":"` + key + `","project":"sha256:` + strings.Repeat("a", 64) + `","deadline":"60s"}`)
+}
+
+// TestNewServerDescribeAdvertisesTheVerb — the fetched placement's Describe advertises the same
+// capability the compiled-in NewMeta does.
+func TestNewServerDescribeAdvertisesTheVerb(t *testing.T) {
+	caps, err := NewServer().Describe(context.Background(), &pb.Empty{})
+	if err != nil {
+		t.Fatalf("Describe: %v", err)
+	}
+	for _, c := range caps.GetProvided() {
+		if c.GetClass() == "verb" && c.GetWord() == "process" {
+			if c.GetInputDef() != "#ProcessInput" {
+				t.Fatalf("InputDef = %q, want #ProcessInput", c.GetInputDef())
+			}
+			return
+		}
+	}
+	t.Fatal("Describe does not advertise verb:process")
+}
+
+// TestNewServerCheckRefusesForeignKeyAndBadInput — the fetched placement answers the method
+// table's `check` row through sdk.CheckRow: a call naming another verb, and an invalid
+// #CheckInput, are refused with an #Error reply before the verb runs.
+func TestNewServerCheckRefusesForeignKeyAndBadInput(t *testing.T) {
+	wire := []byte(`{"config":{"process":"charly-absent-probe","running":false},"venue":{"shell":{},"access":["exec","forward"]},"phase":"deployment"}`)
+	refused, err := NewServer().Check(context.Background(), &pb.CheckInput{Check: wire, HeaderJson: checkHeader("verb:other")})
+	if err != nil {
+		t.Fatalf("Check wrong key: %v", err)
+	}
+	if len(refused.GetErrorJson()) == 0 {
+		t.Fatal("Check accepted a call naming another verb")
+	}
+	bad, err := NewServer().Check(context.Background(), &pb.CheckInput{Check: []byte(`{"config":`), HeaderJson: checkHeader("verb:process")})
+	if err != nil {
+		t.Fatalf("Check bad input: %v", err)
+	}
+	if len(bad.GetErrorJson()) == 0 {
+		t.Fatal("Check accepted an invalid #CheckInput")
+	}
 }

@@ -11,7 +11,10 @@ Canonical files:
 - `candy/plugin-process/charly.yml` — the `plugin-process:` candy entity
   (`plugin:` block, `plan:` check).
 - `candy/plugin-process/plugin.go` — the `verb` implementation (`RunVerb` via
-  `sdk/kit.CheckContext`), `NewCheckVerb()` + `NewMeta()`.
+  `sdk/kit.CheckContext`), `NewCheckVerb()`, `NewMeta()`, `NewServer()` for the
+  fetched placement.
+- `candy/plugin-process/cmd/serve/main.go` — the out-of-process entrypoint
+  (`transport.Main`).
 - `candy/plugin-process/schema/process.cue` — the self-contained `#ProcessInput`.
 - `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 - `README.md` — user overview only; never agent guidance.
@@ -43,8 +46,10 @@ Canonical files:
   `schema/process.cue` **together** — the schema is the single source for the
   `params/` struct, so a field change not mirrored in the schema desyncs the
   generated types.
-- This plugin is **compiled-in only** (a `kit.CheckVerbProvider` on the live
-  check engine); do not describe it as out-of-process.
+- The plugin is a kit check verb (`kit.CheckVerbProvider` on the live check
+  engine); charly registers it in-process from `compiled_plugins:`, and
+  `cmd/serve` serves the same server out-of-process through `sdk.NewCheckRow`
+  (D-PROTO-3).
 
 ## Landing
 

@@ -3,9 +3,12 @@ plugin-process:
         description: |-
             The `process` check verb relocated into a candy: a `pgrep -x` exact-name
             match against the live deployment. A HOST-COUPLED verb — its RunVerb runs
-            against the live check engine (sdk/kit.CheckContext), so it is
-            COMPILED-IN-ONLY. A pure check verb (probe-only, no act/step role); the
-            second relocation on the kit contract after candy/plugin-port.
+            against the live check engine (sdk/kit.CheckContext) — compiled into charly
+            in-process when listed in charly.yml `compiled_plugins:` or fetched and
+            served out-of-process by `cmd/serve` through `transport.Main` (sdk.CheckRow
+            answers the check row from the validated #CheckInput with the same RunVerb,
+            D-PROTO-3). A pure check verb (probe-only, no act/step role); the second
+            relocation on the kit contract after candy/plugin-port.
         plugin:
             source: github.com/opencharly/plugin-process/candy/plugin-process
             providers:
