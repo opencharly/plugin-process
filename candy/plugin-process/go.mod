@@ -4,6 +4,7 @@ go 1.27.5
 
 require (
 	cuelang.org/go v0.18.0
+	github.com/hashicorp/go-plugin v1.8.0
 	github.com/opencharly/sdk v0.2026351.319
 	github.com/opencharly/spec v0.2026351.242
 )
@@ -18,7 +19,6 @@ require (
 	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hashicorp/go-hclog v1.6.3 // indirect
-	github.com/hashicorp/go-plugin v1.8.0 // indirect
 	github.com/hashicorp/yamux v0.1.2 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
