@@ -1,6 +1,7 @@
 package process
 
 import (
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -120,5 +121,18 @@ func TestThePluginAnswersAnErrorWhenNothingWasSeen(t *testing.T) {
 	}
 	if seen, failed := plugintest.Check(t.Context(), t, plugin, "port", absent, nil); !strings.HasPrefix(failed, "invalid: ") {
 		t.Errorf("a call for another verb was served: %+v, error %q", seen, failed)
+	}
+}
+
+// The program that prints the list is the reader named in its first line, so a check for `cat` does not
+// find the verb's own.
+func TestTheReaderOfTheListIsTheProgramThatPrintsIt(t *testing.T) {
+	list, err := exec.CommandContext(t.Context(), "sh", "-c", probe).Output()
+	if exit := new(exec.ExitError); err != nil && !errors.As(err, &exit) { // a process may end while it is read
+		t.Fatal(err)
+	}
+	reader, lines, _ := strings.Cut(string(list), "\n")
+	if !strings.Contains("\n"+lines, "\n"+reader+" (cat) ") {
+		t.Errorf("process %s is not the cat that printed the list", reader)
 	}
 }
