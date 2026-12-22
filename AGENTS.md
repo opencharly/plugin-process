@@ -1,63 +1,44 @@
-# AGENTS.md — plugin-process
+# plugin-process — agent rules
 
-Standalone plugin repo for the `process` capability (`verb:process`). The plugin
-is a Go module at `candy/plugin-process/` (module path
-`github.com/opencharly/plugin-process/candy/plugin-process`); the root
-`charly.yml` only declares `discover: candy` so the repo is a project and its
-candy is scanned.
+> The org rulebook is the umbrella [`AGENTS.md`](https://github.com/opencharly/opencharly/blob/main/AGENTS.md)
+> (opencharly/opencharly). It governs this repo. This file adds the rules only this repo has; read
+> the org rulebook first. The D-numbers are rows of the umbrella's
+> [`DESIGN.md`](https://github.com/opencharly/opencharly/blob/main/DESIGN.md).
 
-Canonical files:
+## C0 for this repo
 
-- `candy/plugin-process/charly.yml` — the `plugin-process:` candy entity
-  (`plugin:` block, `plan:` check).
-- `candy/plugin-process/plugin.go` — the `verb` implementation (`RunVerb` via
-  `sdk/kit.CheckContext`), `NewCheckVerb()`, `NewMeta()`, `NewServer()` for the
-  fetched placement.
-- `candy/plugin-process/cmd/serve/main.go` — the out-of-process entrypoint
-  (`transport.Main`).
-- `candy/plugin-process/schema/process.cue` — the self-contained `#ProcessInput`.
-- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
-- `README.md` — user overview only; never agent guidance.
+- `/charly-internals:plugin` — before any change to the verb or its manifest.
+- `/charly-internals:go` — before any change to Go code or to `schema/process.cue`.
+- `/charly-check:check` — before a check is written or run.
 
-## Load these skills first (R0)
+## A list that was not read is an error
 
-- `/charly-internals:plugin` — the plugin authoring reference: the `plugin:`
-  block, the unified Provider model, the per-plugin CUE-schema contract,
-  placement. Load before touching the provider or schema.
-- `/charly-check:check` — the declarative check-verb surface the `process:` verb
-  is authored through.
-- `/charly-internals:git-workflow` — before any git/PR action.
+*Enforces: C3 (D-ROLE-5, D-VENUE-5).* **When:** you change how the verb looks for a process. **Do:** ask core for
+`exec`, because core knows the place the check runs in, and use nothing there but the shell and `cat`: a
+small image has no `ps` or `pgrep`. Answer an error when the list lacks the process that read it, because a
+check with `present: false` would pass on an empty list. **Done when:**
+`TestThePluginSeesWhichProcessesRunInTheVenue` and `TestTheReaderOfTheListIsNoResult` pass; the first
+starts real processes and asks the plugin as core does. *Detail:* `/charly-internals:plugin`.
 
-## Build / validate / test
+## The schema is the one source of the input
 
-- `go build ./...` in `candy/plugin-process/` — compile the plugin module.
-- `go test ./...` in `candy/plugin-process/` — the plugin's Go tests.
-- `charly box validate` at the repo root — the structural check (the candy +
-  `plugin:` block, CUE schema).
-- The merge gate is the **org-wide** `charly/pr-validator` (required check
-  `validate / validate`, defined in `opencharly/.github`); this repo has **no**
-  per-repo candy gate.
-- The live bed is `check-plugin-process-verb` in the root `charly.yml`: a `disposable: true`
-  local deploy that runs the verb through `${CHARLY_BIN}` on the host.
+*Enforces: C4 (D-SCH-3, D-VERB-3, D-VERB-9).* **When:** you change what a check may write under `process`.
+**Do:** edit `#ProcessCheck` in `schema/process.cue` and run `go test ./params -update`, which writes
+`params/cue_types_gen.go`. `#ProcessCheck` describes the value under the word, never the word as a key, and
+none of the check's own fields, such as `run_as`, `timeout` and `retry`: they are `spec`'s, the same for
+every verb. **Done when:** `TestTheSchemaTakesANameAndWhetherItRuns` has a case for the change, and
+`go test ./...` passes without `-update`. *Detail:* `/charly-internals:go`, `/charly-check:check`.
 
-## Modify this repo
+## The gate
 
-- Edit the `plugin-process:` candy entity, the Go source, and
-  `schema/process.cue` **together** — the schema is the single source for the
-  `params/` struct, so a field change not mirrored in the schema desyncs the
-  generated types.
-- The plugin is a kit check verb (`kit.CheckVerbProvider` on the live check
-  engine); charly registers it in-process from `compiled_plugins:`, and
-  `cmd/serve` serves the same server out-of-process through `sdk.NewCheckRow`
-  (D-PROTO-3).
+Before a push, run the commands of every class the change has, in this repository's root.
 
-## Landing
+| Change class | Command |
+|---|---|
+| Go code or the schema | `go vet ./...`, `golangci-lint run ./...`, `go test -race ./...` |
+| A `charly.yml` | `charly box validate` |
 
-- PR-only. Every change lands through a pull request; the org-required
-  `charly/pr-validator` validates the diff and body and arms native auto-merge on
-  PASS. Direct pushes to `main` are blocked.
-- History is `git log`: one squash commit per PR, whose message is the PR title and
-  body, at its CalVer tag.
-- The authoritative rulebook is the umbrella `AGENTS.md` in
-  `opencharly/opencharly` and `charly/AGENTS.md` in the charly repo. Do not
-  restate its rules here.
+## Where things are documented
+
+- `README.md` — what the verb does and how a check uses it.
+- `schema/process.cue` — the input the verb takes.
