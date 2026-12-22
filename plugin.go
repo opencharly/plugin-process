@@ -52,8 +52,8 @@ func CLIMain(args []string) int {
 // of cat for that process alone.
 const probe = "echo $$; exec cat /proc/[0-9]*/stat"
 
-func observe(ctx context.Context, cc spec.CheckContext, in params.ProcessCheck) (spec.CheckOutput, error) {
-	stdout, stderr, _, err := cc.Exec().RunCapture(ctx, probe)
+func observe(ctx context.Context, check *sdk.VerbCheck, in params.ProcessCheck) (spec.CheckOutput, error) {
+	stdout, stderr, _, err := check.Run(ctx, probe)
 	if err != nil {
 		return spec.CheckOutput{}, err
 	}
