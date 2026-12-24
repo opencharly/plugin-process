@@ -3,8 +3,8 @@ module github.com/opencharly/plugin-process
 go 1.27.5
 
 require (
-	github.com/opencharly/sdk v0.2026356.1538
-	github.com/opencharly/spec v0.2026356.1458
+	github.com/opencharly/sdk v0.2026361.700
+	github.com/opencharly/spec v0.2026361.612
 )
 
 require (
@@ -33,5 +33,3 @@ require (
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
-
-replace github.com/opencharly/sdk => ../sdk-venue

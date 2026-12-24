@@ -1,26 +1,13 @@
 package process
 
 import (
-	"os"
 	"testing"
 
-	"cuelang.org/go/cue"
-	"cuelang.org/go/cue/cuecontext"
-
-	"github.com/opencharly/spec/schemacompose"
+	"github.com/opencharly/sdk/plugintest"
 )
 
 func TestTheSchemaTakesANameAndWhetherItRuns(t *testing.T) {
-	ctx := cuecontext.New()
-	module, err := schemacompose.ServedSchema(ctx, os.DirFS("."), "schema")
-	if err != nil {
-		t.Fatal(err)
-	}
-	def := module.LookupPath(cue.ParsePath("#ProcessCheck"))
-	if err := def.Err(); err != nil {
-		t.Fatal(err)
-	}
-	for input, valid := range map[string]bool{
+	plugintest.Schema(t, map[string]map[string]bool{"#ProcessCheck": {
 		`{"name":"nginx"}`:                 true,
 		`{"name":"nginx","present":false}`: true,
 		`{"name":"tmux: server"}`:          true,
@@ -31,10 +18,5 @@ func TestTheSchemaTakesANameAndWhetherItRuns(t *testing.T) {
 		`{"name":"nginx","present":"yes"}`: false,
 		`{"name":"nginx","phase":"ready"}`: false,
 		`{"process":{"name":"nginx"}}`:     false,
-	} {
-		err := def.Unify(ctx.CompileString(input)).Validate(cue.Concrete(true))
-		if (err == nil) != valid {
-			t.Errorf("%s: %v, want valid=%v", input, err, valid)
-		}
-	}
+	}})
 }

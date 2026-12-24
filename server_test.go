@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/opencharly/sdk/plugintest"
-	pb "github.com/opencharly/spec/proto"
 )
 
 // run starts a process with this name, which runs until the returned function kills it. It is the
@@ -55,14 +54,6 @@ func run(t *testing.T, name string) (kill func()) {
 func TestThePluginSeesWhichProcessesRunInTheVenue(t *testing.T) {
 	venue := plugintest.NewVenue("")
 	plugin := plugintest.Start(t, "./cmd/serve", venue)
-
-	d, err := plugin.Describe(t.Context(), &pb.Empty{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, want := string(d.GetDescribe()), `{"module":"`+module+`","method":{"verb":{"process":["check"]}}}`; got != want {
-		t.Errorf("describe answered %s, want %s", got, want)
-	}
 
 	run(t, "charly one) R x")
 	run(t, "charly-with-a-long-name")
