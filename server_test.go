@@ -127,3 +127,20 @@ func TestTheReaderOfTheListIsTheProgramThatPrintsIt(t *testing.T) {
 		t.Errorf("process %s is not the cat that printed the list", reader)
 	}
 }
+
+// A list the plugin cannot read is an error from the plugin, not "does not run": a check with `present: false`
+// must not pass on what nobody saw.
+func TestAnUnreadListIsAnErrorFromThePlugin(t *testing.T) {
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "cat"), []byte("#!/bin/sh\nprintf '1 (init) S 0 1\\n'\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	plugin := plugintest.Start(t, "./cmd/serve", plugintest.NewVenue(""))
+	for _, present := range []bool{true, false} {
+		seen, failed := plugintest.Check(t.Context(), t, plugin, "process", map[string]any{"name": "charly-absent", "present": present}, map[string]any{"run_as": "daemon"})
+		if !strings.HasPrefix(failed, "unavailable: ") || !strings.Contains(failed, "the processes cannot be listed from /proc") {
+			t.Errorf("present %v: observed %+v, error %q; want unavailable from the unread list", present, seen, failed)
+		}
+	}
+}
