@@ -1,45 +1,12 @@
-# Makes this plugin repo a PROJECT so its own candy is actually gated.
-#
-# Without a root charly.yml the repo is "project-less": charly scans NO candies at all,
-# so `charly box validate` at the repo root exits 0 on ANY manifest, including one with
-# a malformed `plugin.providers` entry. The stock candy CI step asserted nothing.
-# See opencharly/charly#459.
-#
-# Declaring discover: is the whole fix: the candy is scanned, the CUE schema gate
-# applies, and the STOCK `charly box validate` step starts working with no workflow
-# change. This file declares no entities of its own - it only tells charly where to look.
-discover:
-    - path: candy
-      recursive: true
+repo: opencharly/plugin-process
 
-# ---------------------------------------------------------------------------
-# THE BED for this plugin.
-#
-# A `kind:local` TEMPLATE installs nothing (`candy: []` is required there) and
-# carries no plan — the checks live on the deploy that composes it. The deploy
-# is `disposable: true`, so `charly check run` may create and remove it.
-#
-# The steps are the plugin candy's own acceptance checks — its verb, dispatched
-# by the check engine of the binary under test — so the run measures that
-# binary, never a stale install from PATH.
-# ---------------------------------------------------------------------------
-plugin-process-bed-base:
-  local:
-    description: 'Minimal kind:local template for the plugin-process bed: installs nothing and carries
-      no plan; the checks live on the deploy that composes it.'
-    candy: []
-check-plugin-process-verb:
-  local:
-    from: plugin-process-bed-base
-    host: local
-    disposable: true
-    lifecycle: test
-    plan:
-    - check: the process verb dispatches through the provider registry and probes a process on a live
-        deployment
-      id: process-verb-dispatches
-      process:
-        process: charly-absent-probe
-        running: false
-      context:
-      - runtime
+plugin-process:
+    description: |-
+        The check verb `process`: whether a process with the given name runs where the
+        check runs. It needs only a shell and `cat` there.
+    module: github.com/opencharly/plugin-process
+    provide:
+        verb: {process: {}}
+    step:
+        - check: a process that nobody started does not run
+          process: {name: charly-absent, present: false}
